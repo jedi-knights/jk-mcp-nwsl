@@ -32,13 +32,20 @@ from nwsl.audit.events import SCHEMA_VERSION, new_ulid
 
 
 def test_new_ulid_shape_and_sort_order():
-    """A ULID is 26 chars of Crockford base32 and is time-ordered."""
+    """A ULID is 26 chars of Crockford base32 and is time-ordered.
+
+    The sleep guarantees the two IDs land in different wall-clock
+    milliseconds; without it two IDs minted in the same millisecond
+    sort by their random tail, which is non-monotonic by design.
+    """
+    import time as _time
+
     a = new_ulid()
+    _time.sleep(0.002)
     b = new_ulid()
     assert len(a) == 26
     assert re.match(r"^[0-9A-HJKMNP-TV-Z]{26}$", a), f"not Crockford base32: {a}"
-    # Lexicographic order matches creation order (within clock resolution).
-    assert b >= a, "ULIDs must sort by creation time"
+    assert b > a, "ULIDs minted >=1ms apart must be lexicographically ordered"
 
 
 def test_new_tool_invoked_event_populates_taxonomy_fields():
