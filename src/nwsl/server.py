@@ -30,6 +30,7 @@ from mcp.server.fastmcp import FastMCP
 
 from .adapters.inbound.authorization import build_authorizer
 from .adapters.inbound.mcp_adapter import create_mcp_server
+from .adapters.inbound.tools._base import set_audit_sink
 from .adapters.outbound.caching_adapter import CachingAdapter
 from .adapters.outbound.cms_adapter import CMSAdapter
 from .adapters.outbound.espn_adapter import ESPNAdapter
@@ -39,6 +40,7 @@ from .adapters.outbound.sdp_caching_adapter import SDPCachingAdapter
 from .adapters.outbound.sdp_retry_adapter import SDPRetryingAdapter
 from .adapters.outbound.season_discovery import SeasonDiscoveryAdapter
 from .application.service import NWSLService
+from .audit import build_sink as build_audit_sink
 from .observability import setup_tracing
 from .security import build_token_verifier
 
@@ -160,6 +162,12 @@ def main() -> None:
     # local-dev and stdio posture; production deployments set the URL
     # so every tool dispatch consults authorization-policy-service.
     authorizer = build_authorizer()
+
+    # Install the ADR-0018 audit sink. A no-op when AUDIT_DSN is
+    # unset (NullSink); a PostgresSink when the DSN is present. The
+    # composition is global to the process — every tool dispatch
+    # emits through the single sink. See nwsl.audit for the shape.
+    set_audit_sink(build_audit_sink())
 
     # Wire OpenTelemetry before constructing the server so the
     # HTTPXClientInstrumentor patches httpx before any outbound
