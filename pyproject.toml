@@ -24,6 +24,11 @@ dependencies = [
     # auth-server JWKS endpoint. Pinned to a recent minor so PyJWK
     # support is stable (added in 2.4).
     "pyjwt[crypto]>=2.8.0",
+    # asyncpg — wired by nwsl.audit.sink.PostgresSink when AUDIT_DSN
+    # is set. Imported lazily so a NullSink deployment (no AUDIT_DSN)
+    # pays no cold-start cost, but the closure must be present at
+    # install time so the opt-in path works without an extra install.
+    "asyncpg>=0.29.0",
 ]
 
 [build-system]
